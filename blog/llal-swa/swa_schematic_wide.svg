@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 128" width="720" height="128" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="128" fill="#ffffff"/>
+<g fill="#ECEEF1" stroke="#9AA1A9" stroke-width="0.9">
+<rect x="14" y="32" width="74" height="46" rx="5"/>
+<rect x="108" y="32" width="74" height="46" rx="5"/>
+<rect x="198" y="32" width="74" height="46" rx="5"/>
+<rect x="412" y="32" width="74" height="46" rx="5"/>
+<rect x="506" y="32" width="74" height="46" rx="5"/>
+<rect x="596" y="32" width="74" height="46" rx="5"/>
+</g>
+<rect x="292" y="32" width="104" height="46" rx="5" fill="#1F5FA8" stroke="#1F5FA8" stroke-width="0.9"/>
+<g font-size="11.1" text-anchor="middle" fill="#222222">
+<text x="51" y="52.5">Token</text>
+<text x="51" y="65.3">embedding</text>
+<text x="145" y="52.5">Full</text>
+<text x="145" y="65.3">attention</text>
+<text x="235" y="58.9">Dense FFN</text>
+<text x="449" y="58.9">MoE</text>
+<text x="543" y="52.5">Full</text>
+<text x="543" y="65.3">attention</text>
+<text x="633" y="58.9">MoE</text>
+</g>
+<g font-size="11.1" text-anchor="middle" fill="#ffffff">
+<text x="344" y="52.5">Sliding-window</text>
+<text x="344" y="65.3">attention (SWA)</text>
+</g>
+<g stroke="#9AA1A9" stroke-width="0.9" fill="none">
+<line x1="90" y1="55" x2="100" y2="55"/>
+<line x1="184" y1="55" x2="190" y2="55"/>
+<line x1="274" y1="55" x2="284" y2="55"/>
+<line x1="398" y1="55" x2="404" y2="55"/>
+<line x1="488" y1="55" x2="498" y2="55"/>
+<line x1="582" y1="55" x2="588" y2="55"/>
+<line x1="672" y1="55" x2="682" y2="55"/>
+<polyline points="108,26 108,22 272,22 272,26"/>
+<polyline points="292,26 292,22 486,22 486,26"/>
+<polyline points="506,26 506,22 670,22 670,26"/>
+</g>
+<g fill="#9AA1A9">
+<polygon points="106,55 100,52.2 100,57.8"/>
+<polygon points="196,55 190,52.2 190,57.8"/>
+<polygon points="290,55 284,52.2 284,57.8"/>
+<polygon points="410,55 404,52.2 404,57.8"/>
+<polygon points="504,55 498,52.2 498,57.8"/>
+<polygon points="594,55 588,52.2 588,57.8"/>
+<polygon points="688,55 682,52.2 682,57.8"/>
+<circle cx="696" cy="55" r="1.2"/>
+<circle cx="703" cy="55" r="1.2"/>
+<circle cx="710" cy="55" r="1.2"/>
+</g>
+<g font-size="12.5" text-anchor="middle" fill="#222222">
+<text x="190" y="15.4">L0</text>
+<text x="389" y="15.4">L1</text>
+<text x="588" y="15.4">L2</text>
+</g>
+<line x1="344" y1="80" x2="344" y2="90" stroke="#1F5FA8" stroke-width="0.9"/>
+<g font-size="12.5" text-anchor="middle">
+<text x="344" y="105.4" fill="#1F5FA8">window = 16 / 128 works!</text>
+<text x="344" y="121.4" fill="#D55E00">window = 512 fails</text>
+</g>
+</svg>

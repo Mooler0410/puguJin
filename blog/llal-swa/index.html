@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"/><meta content="text/html; charset=utf-8" http-equiv="Content-Type"/><title>Starved by Attention: Why LLAL Works, and the Magic of a 16/128-Token SWA</title><style>
+/* cspell:disable-file */
+/* webkit printing magic: print all background colors */
+html {
+	-webkit-print-color-adjust: exact;
+}
+* {
+	box-sizing: border-box;
+	-webkit-print-color-adjust: exact;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+@media only screen {
+	body {
+		margin: 2em auto;
+		max-width: 900px;
+		color: rgb(55, 53, 47);
+	}
+}
+
+body {
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+a,
+a.visited {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.pdf-relative-link-path {
+	font-size: 80%;
+	color: #444;
+}
+
+h1,
+h2,
+h3 {
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+	font-weight: 600;
+	margin-bottom: 0;
+}
+
+/* Override strong tags inside headings to maintain consistent weight */
+h1 strong,
+h2 strong,
+h3 strong {
+	font-weight: 600;
+}
+
+.page-title {
+	font-size: 2.5rem;
+	font-weight: 700;
+	margin-top: 0;
+	margin-bottom: 0.75em;
+}
+
+h1 {
+	font-size: 1.875rem;
+	margin-top: 1.875rem;
+}
+
+h2 {
+	font-size: 1.5rem;
+	margin-top: 1.5rem;
+}
+
+h3 {
+	font-size: 1.25rem;
+	margin-top: 1.25rem;
+}
+
+.source {
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	padding: 1.5em;
+	word-break: break-all;
+}
+
+.callout {
+	border-radius: 10px;
+	padding: 1rem;
+	/* Paint a complete callout box on every PDF page fragment. */
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+/* For default-background callouts, render the border outline. */
+.callout.block-color-default_background {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+figure {
+	margin: 1.25em 0;
+	page-break-inside: avoid;
+}
+
+/*
+ * Toggles and callouts hold arbitrary content, so they can easily be taller
+ * than a page. They must stay breakable: avoiding breaks inside them makes
+ * Chromium push the whole block onto the next page, which leaves the previous
+ * page mostly empty before every long toggle.
+ */
+details,
+aside {
+	margin: 1.25em 0;
+}
+
+/* Keep a toggle's title on the same page as the start of its content. */
+summary {
+	page-break-after: avoid;
+	break-after: avoid;
+}
+
+/*
+ * Toggle headings render as <h1/h2/h3 style="display:inline-block"> inside
+ * <summary>. Without this reset, the heading's margin-top pushes it below the
+ * ::marker (▼), so the triangle and the title appear on separate lines.
+ */
+summary h1,
+summary h2,
+summary h3,
+summary h4 {
+	margin-top: 0;
+}
+
+figcaption {
+	opacity: 0.5;
+	font-size: 85%;
+	margin-top: 0.5em;
+}
+
+mark {
+	background-color: transparent;
+}
+
+.indented {
+	padding-left: 1.5em;
+}
+
+hr {
+	background: transparent;
+	display: block;
+	width: 100%;
+	height: 1px;
+	visibility: visible;
+	border: none;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+img {
+	max-width: 100%;
+}
+
+@media only print {
+	img {
+		max-height: 100vh;
+		object-fit: contain;
+	}
+
+	table.collection-content {
+		width: 100%;
+		table-layout: fixed;
+	}
+
+	table.collection-content th,
+	table.collection-content td {
+		overflow-wrap: anywhere;
+	}
+
+	table.collection-content td > .user,
+	table.collection-content td > time {
+		white-space: pre-wrap;
+	}
+}
+
+@page {
+	margin: 1in;
+}
+
+.collection-content-wrapper {
+	overflow-x: auto;
+}
+
+@media only print {
+	.collection-content-wrapper {
+		overflow-x: visible;
+	}
+}
+
+.collection-content {
+	font-size: 0.875rem;
+}
+
+.collection-content td {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.column-list {
+	display: flex;
+	gap: 46px;
+}
+
+.column {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.column > *:first-child {
+	margin-top: 0;
+}
+
+.table_of_contents-item {
+	display: block;
+	font-size: 0.875rem;
+	line-height: 1.3;
+	padding-inline: 0.125rem;
+	padding-block: 0.375rem;
+}
+
+.table_of_contents-indent-1 {
+	margin-left: 1.5rem;
+}
+
+.table_of_contents-indent-2 {
+	margin-left: 3rem;
+}
+
+.table_of_contents-indent-3 {
+	margin-left: 4.5rem;
+}
+
+.table_of_contents-link {
+	text-decoration: none;
+	opacity: 0.7;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.18);
+}
+
+table,
+th,
+td {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+table {
+	border-collapse: collapse;
+	border-left: none;
+	border-right: none;
+}
+
+th,
+td {
+	font-weight: normal;
+	padding: 0.25em 0.5em;
+	line-height: 1.5;
+	min-height: 1.5em;
+	text-align: left;
+}
+
+th {
+	color: rgba(55, 53, 47, 0.6);
+}
+
+ol,
+ul {
+	margin: 0;
+	margin-block-start: 0.6em;
+	margin-block-end: 0.6em;
+}
+
+li > ol:first-child,
+li > ul:first-child {
+	margin-block-start: 0.6em;
+}
+
+ul > li {
+	list-style: disc;
+}
+
+ul.to-do-list {
+	padding-inline-start: 0;
+}
+
+ul.to-do-list > li {
+	list-style: none;
+}
+
+.to-do-children-checked {
+	text-decoration: line-through;
+	opacity: 0.375;
+}
+
+ul.toggle > li {
+	list-style: none;
+}
+
+ul {
+	padding-inline-start: 1.7em;
+}
+
+ul > li {
+	padding-left: 0.1em;
+}
+
+ol {
+	padding-inline-start: 1.6em;
+}
+
+ol.numbered-list.numbered-list-digits-2 {
+	padding-inline-start: 2em;
+}
+
+ol.numbered-list.numbered-list-digits-3plus {
+	padding-inline-start: 2.4em;
+}
+
+ol > li {
+	padding-left: 0.2em;
+}
+
+.mono ol {
+	padding-inline-start: 2em;
+}
+
+.mono ol > li {
+	text-indent: -0.4em;
+}
+
+.toggle {
+	padding-inline-start: 0em;
+	list-style-type: none;
+}
+
+/* Indent toggle children */
+.toggle > li > details {
+	padding-left: 1.7em;
+}
+
+.toggle > li > details > summary {
+	margin-left: -1.1em;
+}
+
+.selected-value {
+	display: inline-block;
+	padding: 0 0.5em;
+	background: rgba(206, 205, 202, 0.5);
+	border-radius: 3px;
+	margin-right: 0.5em;
+	margin-top: 0.3em;
+	margin-bottom: 0.3em;
+	white-space: nowrap;
+}
+
+.collection-title {
+	display: inline-block;
+	margin-right: 1em;
+}
+
+.page-description {
+	margin-bottom: 2em;
+}
+
+.simple-table {
+	margin-top: 1em;
+	font-size: 0.875rem;
+	empty-cells: show;
+}
+.simple-table td {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table th {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table-header-color {
+	background: rgb(247, 246, 243);
+	color: black;
+}
+.simple-table-header {
+	font-weight: 500;
+}
+
+time {
+	opacity: 0.5;
+}
+
+.icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 1.2em;
+	max-height: 1.2em;
+	text-decoration: none;
+	vertical-align: text-bottom;
+	margin-right: 0.5em;
+}
+
+/*
+ * Render emoji icons using a ::before pseudo-element to keep the glyph
+ * out of the DOM textContent traversal. This avoids double-rendering icons
+ * in callouts and page titles.
+ * NOTE(slim/html-export-pseudo-icons): I can't tagref this because it will
+ * flag as a duplicate tag after codegen.
+ */
+.icon[data-emoji]::before {
+	content: attr(data-emoji);
+}
+
+img.icon {
+	border-radius: 3px;
+}
+
+.callout img.notion-static-icon {
+	width: 1em;
+	height: 1em;
+}
+
+.callout p {
+	margin: 0;
+}
+
+.callout h1,
+.callout h2,
+.callout h3 {
+	margin: 0 0 0.6rem;
+}
+
+.user-icon {
+	width: 1.5em;
+	height: 1.5em;
+	border-radius: 100%;
+	margin-right: 0.5rem;
+}
+
+.user-icon-inner {
+	font-size: 0.8em;
+}
+
+.text-icon {
+	border: 1px solid #000;
+	text-align: center;
+}
+
+.page-cover-image {
+	display: block;
+	object-fit: cover;
+	width: 100%;
+	max-height: 30vh;
+}
+
+.page-header-icon {
+	font-size: 3rem;
+	margin-bottom: 1rem;
+}
+
+.page-header-icon-with-cover {
+	margin-top: -0.72em;
+	margin-left: 0.07em;
+}
+
+.page-header-icon img {
+	border-radius: 3px;
+}
+
+.link-to-page {
+	margin: 1em 0;
+	padding: 0;
+	border: none;
+	font-weight: 500;
+}
+
+p > .user {
+	opacity: 0.5;
+}
+
+td > .user,
+td > time {
+	white-space: nowrap;
+}
+
+input[type="checkbox"] {
+	margin-right: 0.4em;
+	vertical-align: middle;
+}
+
+p {
+	margin-top: 0.5em;
+	margin-bottom: 0.5em;
+}
+
+.image {
+	border: none;
+	margin: 1.5em 0;
+	padding: 0;
+	border-radius: 0;
+	text-align: center;
+}
+
+.code,
+code {
+	background: rgba(135, 131, 120, 0.15);
+	border-radius: 3px;
+	padding: 0.2em 0.4em;
+	border-radius: 3px;
+	font-size: 85%;
+	tab-size: 2;
+}
+
+code {
+	color: #eb5757;
+}
+
+.code {
+	padding: 1.5em 1em;
+}
+
+.code-wrap {
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.code > code {
+	background: none;
+	padding: 0;
+	font-size: 100%;
+	color: inherit;
+}
+
+blockquote {
+	font-size: 1em;
+	margin: 1em 0;
+	padding-left: 1em;
+	border-left: 3px solid rgb(55, 53, 47);
+}
+
+blockquote.quote-large {
+	font-size: 1.25em;
+}
+
+.bookmark {
+	text-decoration: none;
+	max-height: 8em;
+	padding: 0;
+	display: flex;
+	width: 100%;
+	align-items: stretch;
+}
+
+.bookmark-title {
+	font-size: 0.85em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	height: 1.75em;
+	white-space: nowrap;
+}
+
+.bookmark-text {
+	display: flex;
+	flex-direction: column;
+}
+
+.bookmark-info {
+	flex: 4 1 180px;
+	padding: 12px 14px 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.bookmark-image {
+	width: 33%;
+	flex: 1 1 180px;
+	display: block;
+	position: relative;
+	object-fit: cover;
+	border-radius: 1px;
+}
+
+.bookmark-description {
+	color: rgba(55, 53, 47, 0.6);
+	font-size: 0.75em;
+	overflow: hidden;
+	max-height: 4.5em;
+	word-break: break-word;
+}
+
+.bookmark-href {
+	font-size: 0.75em;
+	margin-top: 0.25em;
+}
+
+.tab {
+	margin: 1.25em 0;
+	padding-inline: 1rem;
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+.sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol"; }
+.code { font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace; }
+.serif { font-family: Lyon-Text, Georgia, ui-serif, serif; }
+.mono { font-family: iawriter-mono, Nitti, Menlo, Courier, monospace; }
+.pdf .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK JP'; }
+.pdf:lang(zh-CN) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK SC'; }
+.pdf:lang(zh-TW) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK TC'; }
+.pdf:lang(ko-KR) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK KR'; }
+.pdf .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.pdf .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK JP'; }
+.pdf:lang(zh-CN) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK SC'; }
+.pdf:lang(zh-TW) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK TC'; }
+.pdf:lang(ko-KR) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK KR'; }
+.pdf .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.highlight-default {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.highlight-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.highlight-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.highlight-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.highlight-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.highlight-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.highlight-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.highlight-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.highlight-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.highlight-default_background {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray_background {
+	background: rgba(42, 28, 0, 0.07);
+}
+.highlight-brown_background {
+	background: rgba(139, 46, 0, 0.086);
+}
+.highlight-orange_background {
+	background: rgba(224, 101, 1, 0.129);
+}
+.highlight-yellow_background {
+	background: rgba(211, 168, 0, 0.137);
+}
+.highlight-teal_background {
+	background: rgba(0, 100, 45, 0.09);
+}
+.highlight-blue_background {
+	background: rgba(0, 124, 215, 0.094);
+}
+.highlight-purple_background {
+	background: rgba(102, 0, 178, 0.078);
+}
+.highlight-pink_background {
+	background: rgba(197, 0, 93, 0.086);
+}
+.highlight-red_background {
+	background: rgba(223, 22, 0, 0.094);
+}
+.block-color-default {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.block-color-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.block-color-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.block-color-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.block-color-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.block-color-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.block-color-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.block-color-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.block-color-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.block-color-default_background {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray_background {
+	background: rgba(240, 239, 237, 1);
+}
+.block-color-brown_background {
+	background: rgba(245, 237, 233, 1);
+}
+.block-color-orange_background {
+	background: rgba(251, 235, 222, 1);
+}
+.block-color-yellow_background {
+	background: rgba(249, 243, 220, 1);
+}
+.block-color-teal_background {
+	background: rgba(232, 241, 236, 1);
+}
+.block-color-blue_background {
+	background: rgba(229, 242, 252, 1);
+}
+.block-color-purple_background {
+	background: rgba(243, 235, 249, 1);
+}
+.block-color-pink_background {
+	background: rgba(250, 233, 241, 1);
+}
+.block-color-red_background {
+	background: rgba(252, 233, 231, 1);
+}
+.select-value-color-default { background-color: rgba(42, 28, 0, 0.07); }
+.select-value-color-gray { background-color: rgba(28, 19, 1, 0.11); }
+.select-value-color-brown { background-color: rgba(127, 51, 0, 0.156); }
+.select-value-color-orange { background-color: rgba(196, 88, 0, 0.203); }
+.select-value-color-yellow { background-color: rgba(209, 156, 0, 0.282); }
+.select-value-color-green { background-color: rgba(0, 96, 38, 0.156); }
+.select-value-color-blue { background-color: rgba(0, 118, 217, 0.203); }
+.select-value-color-purple { background-color: rgba(92, 0, 163, 0.141); }
+.select-value-color-pink { background-color: rgba(183, 0, 78, 0.152); }
+.select-value-color-red { background-color: rgba(206, 24, 0, 0.164); }
+
+.checkbox {
+	display: inline-flex;
+	vertical-align: text-bottom;
+	width: 16;
+	height: 16;
+	background-size: 16px;
+	margin-left: 2px;
+	margin-right: 5px;
+}
+
+.checkbox-on {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%2358A9D7%22%2F%3E%0A%3Cpath%20d%3D%22M6.71429%2012.2852L14%204.9995L12.7143%203.71436L6.71429%209.71378L3.28571%206.2831L2%207.57092L6.71429%2012.2852Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+
+.checkbox-off {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20x%3D%220.75%22%20y%3D%220.75%22%20width%3D%2214.5%22%20height%3D%2214.5%22%20fill%3D%22white%22%20stroke%3D%22%2336352F%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+	
+</style><link href="../llal/assets/katex.min.css" rel="stylesheet"/><link href="../llal/assets/prism.css" rel="stylesheet"/><link href="../llal/assets/editorial-fonts.css" rel="stylesheet"/><link href="../llal/assets/editorial.css" rel="stylesheet"/><style>
+body.llal-followup {
+  --paper: #fffdf7;
+  --card: #ffffff;
+  --ink: #342f25;
+  --muted: #746b5b;
+  --accent: #a77c22;
+  --rule: #ece2c9;
+}
+body.llal-followup ::selection { background: #f7eab7; color: #5b4315; }
+body.llal-followup .site-bar { background: rgba(255, 253, 247, .96); }
+body.llal-followup .article-kicker::before {
+  background: var(--accent);
+  box-shadow: 8px 0 #e8d59b, 0 8px #e8d59b, 8px 8px var(--accent);
+}
+body.llal-followup .page-title .title-accent { box-shadow: inset 0 -.1em #f4e4a7; }
+body.llal-followup .masthead .notion-source-note {
+  border-color: #ead9a7; background: #fff6d8; color: #6c5117;
+}
+body.llal-followup .table_of_contents a[aria-current="location"],
+body.llal-followup .table_of_contents a:hover { background: #fff5d7; }
+body.llal-followup .page-body > h2 .section-number { background: #fff5d7; }
+body.llal-followup .page-body > .callout:first-child {
+  background: #fff8e6; border-color: #ecdfb7; box-shadow: inset 0 3px #dfc77f;
+}
+body.llal-followup .page-body .simple-table th { background: #fff7df; }
+body.llal-followup .page-body .simple-table tr:hover td { background: #fffbef; }
+body.llal-followup .page-body code { color: #5f5134; background: #f7f0d8; }
+body.llal-followup .page-body pre.code { background: #332f26; color: #f3f2ee; }
+body.llal-followup .page-body pre.code code { color: #f3f2ee; background: none; }
+body.llal-followup .page-body figure.image { box-shadow: 0 4px 18px rgba(52, 47, 37, .035); }
+</style><script src="../llal/assets/editorial.js" defer></script><meta name="description" content="The final post in the LLAL series: early attention learning, signal starvation in lower MoE layers, and narrow sliding-window attention.">
+<link rel="canonical" href="https://mooler0410.github.io/puguJin/blog/llal-swa/">
+<style>
+.llal-swa .article-toggle { padding: 20px 24px; margin: 28px 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
+.llal-swa .article-toggle summary { cursor: pointer; font-weight: 600; }
+.llal-swa .article-toggle[open] summary { margin-bottom: 16px; }
+.llal-swa .article-toggle p:last-child, .llal-swa .callout ul:last-child { margin-bottom: 0; }
+.llal-swa .simple-table th { min-width: 95px; }
+.llal-swa .simple-table td:first-child { min-width: 180px; overflow-wrap: anywhere; }
+.llal-swa .page-body pre.code code { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style></head>
+<body class="llal-editorial llal-followup llal-swa">
+<a class="skip-link" href="#article-content">Skip to article</a>
+<div class="reading-progress" aria-hidden="true"><span></span></div>
+<div class="site-bar"><div class="site-bar-inner"><a class="site-name" href="../../">← Hongye Jin</a><div class="site-trail"><span class="trail-label">Research Notes / LLAL Part III</span><a href="#article-contents">Contents ↓</a></div></div></div>
+<div class="reading-layout" role="main"><article class="page sans" id="4217f3912950804c9bcdf7f430e81760">
+<header class="masthead" id="article-top"><p class="article-kicker">Mixture-of-Experts / Research Notes</p><h1 class="page-title"><span class="title-accent">Starved by Attention</span>: Why LLAL Works, and the Magic of a 16/128-Token SWA</h1><p class="article-authors"><a href="https://mooler0410.github.io/puguJin/"><strong>Hongye Jin</strong></a><strong>, </strong><a href="https://www.linkedin.com/in/linwei-li/"><strong>Linwei Li</strong></a><strong>, </strong><a href="https://ahxt.github.io/"><strong>Xiaotian Han</strong></a><strong>, </strong><a href="https://seanliu96.github.io/"><strong>Xin Liu</strong></a><strong>, </strong><a href="https://www.haoyangwen.com/"><strong>Haoyang Wen</strong></a><strong>, </strong><a href="https://zoeyli.com/"><strong>Zoey(Sha) Li,</strong></a><strong> </strong><a href="https://z76316.github.io/"><strong>Chia-Yuan Chang</strong></a><strong>, </strong><a href="https://tourzhao.github.io/"><strong>Tuo Zhao</strong></a><strong>, </strong><a href="https://qingyu-yin.github.io/"><strong>Qingyu Yin</strong></a><strong>, </strong><a href="https://binxuan.github.io/#experience"><strong>Binxuan Huang</strong></a></p><p class="article-updated">Dec 4, 2026 · 20 min read</p><p class="notion-source-note">This is a static copy of the <a href="https://alltoall.notion.site/starved-by-attention-why-llal-works-and-the-magic-of-swa">original Notion page</a>.</p></header>
+<aside class="toc-rail" id="article-contents"><details class="contents-panel"><summary>Contents <span class="toc-hint">open / close</span></summary><div class="table_of_contents"><div class="table_of_contents-item table_of_contents-indent-0"><a class="table_of_contents-link" href="#ablation">1. Ablation</a></div><div class="table_of_contents-item table_of_contents-indent-0"><a class="table_of_contents-link" href="#narrow-swa">2. The Hidden Gem: Narrow SWA (window size = 16~128!)</a></div><div class="table_of_contents-item table_of_contents-indent-0"><a class="table_of_contents-link" href="#summary">3. Summary</a></div><div class="table_of_contents-item table_of_contents-indent-0"><a class="table_of_contents-link" href="#citation">Citation</a></div></div></details></aside>
+<div class="page-body" id="article-content"><p><strong>A brief recap.</strong> In our <a href="../llal/">first post</a>, we introduced LLAL (Language Modeling Loss as an Auxiliary Loss) to address weak learning signals and expert undertraining in early MoE layers. <strong>Our hypothesis was that giving early layers a stable learning signal would help them establish useful functions.</strong> LLAL attaches an auxiliary language-modeling objective to an early layer for a short window at the start of training and then removes it; in the settings we reported, it added less than 0.3% training compute. We observed:</p>
+<ul>
+<li><strong>Lower validation loss</strong></li>
+<li><strong>Higher downstream metrics</strong></li>
+<li><strong>Better early-layer load balance</strong></li>
+</ul>
+<figure class="image" id="4217f3912950801b8544d1b21e512637"><a href="aux_loss.png"><img alt="LLAL applies an auxiliary prediction objective early in training. In our setting, the aux language modeling loss is attached to L1 (the first MoE layer, 0-indexed)." decoding="async" height="654" loading="lazy" src="aux_loss.png" width="2278"/></a><figcaption>LLAL applies an auxiliary prediction objective early in training. In our setting, the aux language modeling loss is attached to L1 (the first MoE layer, 0-indexed).</figcaption></figure>
+<p><strong>One update since then:</strong> we finally finished the scaling-law runs, and LLAL reaches <strong>1.20x compute efficiency</strong>.</p>
+<figure class="image" id="42b7f39129508003a0bbe6e02cb1dc83"><a href="A1_power_kimi_llal_val.png"><img alt="Figure 1: Scaling law curve for LM Loss as Aux Loss (LLAL). LLAL consistently outperforms the baseline across all scales." decoding="async" height="797" loading="lazy" src="A1_power_kimi_llal_val.png" width="1274"/></a><figcaption>Figure 1: Scaling law curve for LM Loss as Aux Loss (LLAL). LLAL consistently outperforms the baseline across all scales.</figcaption></figure>
+<p><strong>But how LLAL works was still unclear. </strong>In the first post, we hypothesized that lower layers lose their function to upper layers, but we could not identify what triggers the transfer. Our <a href="../llal-change/">last post</a>, on Engram and LLAL, showed <i>what</i> the rescued experts learn: the model comes to rely on them for rare knowledge.</p>
+<p>In this post, we look more closely at what LLAL changes during training to see <i><strong>why</strong></i> they get that chance, and identify the root cause of lower-layer expert collapse:</p>
+<aside class="callout"><div><p>The collapse results from the interaction among the lower-layer MoE, lower-layer attention, and the upper layers. If the lower-layer attention modules cannot provide a meaningful signal in time, the lower-layer MoE collapses and its function is taken over by the upper layers. LLAL helps primarily with function formation in lower-layer attention.</p></div></aside>
+<p>We call this <strong>signal starvation</strong>: the lower-layer MoE receives no meaningful context from attention to work with, so its experts get almost no useful learning signal. The silent expert death described in our first post is what signal starvation looks like from the outside.</p>
+<p>This refines the account in our first post. There, we noted that many factors affect the collapse (AdamW’s epsilon, the router learning rate, the residual width) and suggested that lower-layer attention degrades as a consequence of the feed-forward modules losing their role. The new ablations point to an earlier step in the chain: attention fails to form a useful local-context function in the first few thousand steps, and the MoE layers starve as a result.</p>
+<p>This root cause also points to a simpler remedy: <strong>a narrow sliding window on L1’s attention (128 tokens, or even 16) keeps the lower-layer experts healthy</strong>.</p>
+<h3><strong>Conventions.</strong></h3>
+<ul>
+<li><p>Layer numbers are zero-based. In the main comparison models, L0 is dense and L1 is the first MoE layer.</p></li>
+<li><p>Also, since we have already found that whether a layer is weakly trained can be determined at quite an early stage of training, in our studies we usually just ran experiments for 5000~10000 steps and did some investigation.</p></li>
+</ul>
+<h2 id="ablation"><span class="section-number">1.</span> Ablation</h2>
+<p>In our <a href="../llal-change/">last post</a> on Engram, we found that the learned function in those rescued layers is highly related to entity recognition and rare knowledge. Such a capability usually has two aspects: recognizing some n-grams and storing the related knowledge. This motivates us to check whether LLAL takes effect on the lower layer’s attention module or the MLP/MoE module.</p>
+<p>We set up two experiments:</p>
+<ul>
+<li><p><strong>ExpA:</strong> LLAL is attached to L1 (the first MoE layer), but the gradient from this aux loss bypasses the attention module of L1. </p>
+<p>Embedding, L0, and L1’s MoE get the gradient from LLAL. L1’s attention does not.</p></li>
+<li><p><strong>ExpB:</strong> LLAL is attached to the attention module of L1, but ahead of the MoE module of L1.</p>
+<p>Embedding, L0, and L1’s attention get the gradient from LLAL. L1’s MoE does not.</p></li>
+</ul>
+<p>At step 5000, there is a significant behavior difference:</p>
+<figure class="image" id="42b7f39129508058b0f1c448fc115413"><a href="V2_narrow_partial_overlap_step5000.png"><img alt="Figure 2: Layer-wise expert weight norm distribution. In ExpB, the aux loss is attached to the L1 attention module rather than after the whole L1." decoding="async" height="1314" loading="lazy" src="V2_narrow_partial_overlap_step5000.png" width="4641"/></a><figcaption>Figure 2: Layer-wise expert weight norm distribution. In ExpB, the aux loss is attached to the L1 attention module rather than after the whole L1.</figcaption></figure>
+<p>Clearly, ExpB shows behavior much closer to LLAL. This suggests that LLAL works primarily by enhancing the attention module. Although only L1’s attention is enhanced by the aux loss, all following layers become healthy, as in LLAL. Meanwhile, ExpA is even worse than the baseline run without LLAL.</p>
+<p>We kept <strong>ExpB (LLAL_after_L1_attention)</strong> running to the end of training. The validation loss is as follows:</p>
+<figure class="image" id="42b7f391295080d4a6fec89c04d899c3"><a href="valloss_50k_90k_l1_attention.png"><img alt="Figure 3: LLAL_after_L1_attention: , LLAL:" decoding="async" height="983" loading="lazy" src="valloss_50k_90k_l1_attention.png" width="2150"/></a><figcaption>Figure 3: LLAL_after_L1_attention:  <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo>=</mo><mo>−</mo><mn>0.0148</mn></mrow><annotation encoding="application/x-tex">\Delta=-0.0148</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">0.0148</span></span></span></span>, LLAL: <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo>=</mo><mo>−</mo><mn>0.0235</mn></mrow><annotation encoding="application/x-tex">\Delta=-0.0235</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">0.0235</span></span></span></span></figcaption></figure>
+<p>Clearly, ExpB (LLAL_after_L1_attention) achieved most of the gain from LLAL. Downstream evaluations show the same trend. ExpB is quite close to LLAL, and both of them are much better than the baseline run.</p>
+<div aria-label="Downstream evaluation results" class="table-scroll" role="region" tabindex="0"><table class="simple-table">
+
+<tr>
+<th scope="col">Run</th>
+<th scope="col">GSM8K</th>
+<th scope="col">MMLU</th>
+<th scope="col">MMLU-Pro</th>
+<th scope="col">MATH-500</th>
+<th scope="col">BBH</th>
+<th scope="col">HellaSwag</th>
+<th scope="col">CommonsenseQA</th>
+<th scope="col">HumanEval</th>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>33.28</td>
+<td>51.74</td>
+<td>22.02</td>
+<td>18.80</td>
+<td>32.97</td>
+<td>75.88</td>
+<td>51.76</td>
+<td>20.12</td>
+</tr>
+<tr>
+<td>LLAL</td>
+<td>36.85</td>
+<td>55.57</td>
+<td>24.28</td>
+<td><strong>19.40</strong></td>
+<td>35.06</td>
+<td><strong>77.17</strong></td>
+<td><strong>61.75</strong></td>
+<td><strong>23.17</strong></td>
+</tr>
+<tr>
+<td>LLAL_after_L1_attention (ExpB)</td>
+<td><strong>37.91</strong></td>
+<td><strong>56.32</strong></td>
+<td><strong>26.99</strong></td>
+<td>18.20</td>
+<td><strong>37.37</strong></td>
+<td>76.30</td>
+<td>57.99</td>
+<td>21.95</td>
+</tr>
+</table></div>
+<p>Now, the picture is clear. The weak learning of the MoE module is rooted in the attention layers. At the early stage of training, it is the slow learning of attention modules that results in the absence of meaningful context representations and leads to the signal starvation of lower-layer MoE modules. With LLAL attached to the L1 attention, the aux loss pushes the attention modules to give next-token predictions and forces them to develop token mixing functions as soon as possible, such as prefix matching and n-gram catching. And the cascade is: once attention modules provide context-related signals, all following layers, including the L1 MoE, will be unlocked and learn something based on them, e.g. rare knowledge associative memory.</p>
+<p>This also explains why ExpA does not work. Though the aux loss is directly attached to the L1 MoE, without a meaningful signal (uni-gram info from previous layers + meaningless token mixing from attention), the layers still cannot develop real functions in the critical window at the early training stage.</p>
+<p>We checked the attention score distributions of the above three runs in their first 4000 steps, and this also provided strong support for our assumption about how LLAL works:</p>
+<figure class="image" id="42c7f391295080fda219f0cce13ba635"><a href="baseline.png"><img alt="Figure 4: Per-head cumulative attention score changes of the K preceding tokens of Baseline’s L0/L1." decoding="async" height="1883" loading="lazy" src="baseline.png" width="4866"/></a><figcaption>Figure 4: Per-head cumulative attention score changes of the K preceding tokens of Baseline’s L0/L1.</figcaption></figure>
+<figure class="image" id="42c7f3912950804885a5fbff966c02b1"><a href="LLAL.png"><img alt="Figure 5: Per-head cumulative attention score changes of the K preceding tokens of LLAL’s L0/L1." decoding="async" height="1883" loading="lazy" src="LLAL.png" width="4866"/></a><figcaption>Figure 5: Per-head cumulative attention score changes of the K preceding tokens of LLAL’s L0/L1.</figcaption></figure>
+<figure class="image" id="42c7f3912950800585eed8c1341034f3"><a href="LLAL_after_L1_attention.png"><img alt="Figure 6: Per-head cumulative attention score changes of the K preceding tokens of ExpB’s L0/L1." decoding="async" height="1883" loading="lazy" src="LLAL_after_L1_attention.png" width="4866"/></a><figcaption>Figure 6: Per-head cumulative attention score changes of the K preceding tokens of ExpB’s L0/L1.</figcaption></figure>
+<p>Within the first 4000 steps, in their L0 and L1, LLAL and LLAL_after_L1_attention (ExpB) both rapidly developed several attention heads<strong> focusing on the most recent tokens</strong>. Several heads even put more than 90% of the attention weights on the most recent 16 tokens. Meanwhile, the baseline barely focuses on local contexts.</p>
+<p>Also, these results motivate us to think:</p>
+<details class="article-toggle" open=""><summary>If how lower-layer attention learns matters a lot:</summary><div><p><strong>Can We Just Set Up a Narrow Sliding Window During the Early Training Stage to Help It Form a Similar Function and Save Early Layers from Signal Starvation? </strong></p></div></details>
+<h2 id="narrow-swa"><span class="section-number">2.</span> The Hidden Gem: Narrow SWA (window size = 16~128!)</h2>
+<figure class="image" id="42d7f3912950813792bbe9e1e4123f7e"><a href="swa_schematic_wide.svg"><img alt="Figure 7: Narrow SWA replaces full attention in L1 only (the first MoE layer, 0-indexed)." decoding="async" loading="lazy" src="swa_schematic_wide.svg"/></a><figcaption>Figure 7: Narrow SWA replaces full attention in L1 only (the first MoE layer, 0-indexed).</figcaption></figure>
+<p>Motivated by the above observations, we try to replace L1’s full attention with sliding window attention PLUS an abnormally <strong>small window size: 16.</strong>  In <strong>ExpC</strong>, we use sliding window attention in <strong>L1 with a window size of 16</strong> for the first 4000 steps; then, just as we did with LLAL, we switch to full attention. With ExpC, we’d like to check whether an SWA layer with a small window can help early layers quickly learn to focus on local context, rather than being slowed down by noisy and random token representations at the early stage of training (as a quick reminder, our training sequence length is 8192).</p>
+<figure class="image" id="42c7f391295080158431ec22cc66eedb"><a href="valloss_50k_90k_l1_swa16_first4k.png"><img alt="Figure 8: ExpC (L1_SWA16_first4k) uses SWA(16) in L1 for 0~4,000 steps and switches to full attention." decoding="async" height="983" loading="lazy" src="valloss_50k_90k_l1_swa16_first4k.png" width="2150"/></a><figcaption>Figure 8: ExpC (L1_SWA16_first4k) uses SWA(16) in L1 for 0~4,000 steps and switches to full attention. <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo>=</mo><mo>−</mo><mn>0.0249</mn></mrow><annotation encoding="application/x-tex">\Delta=-0.0249</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">0.0249</span></span></span></span></figcaption></figure>
+<figure class="image" id="42c7f3912950809bafefdb51082eeed8"><a href="maxvio_l1_l6_0_10k_l1_swa16_first4k.png"><img alt="Figure 9: Maxvio of L1 and L6. ExpC (L1_SWA16_first4k) and LLAL are much more balanced than the Baseline." decoding="async" height="1297" loading="lazy" src="maxvio_l1_l6_0_10k_l1_swa16_first4k.png" width="4662"/></a><figcaption>Figure 9: Maxvio of L1 and L6. ExpC (L1_SWA16_first4k) and LLAL are much more balanced than the Baseline.</figcaption></figure>
+<p>The results are amazing:</p>
+<ol>
+<li>Val loss is nearly the same as that of LLAL.</li>
+<li>Regarding the early layer’s load balance, ExpC also shows much more balanced behavior than the Baseline. It is also similar to LLAL!</li>
+</ol>
+<div aria-label="Downstream evaluation results" class="table-scroll" role="region" tabindex="0"><table class="simple-table">
+
+<tr>
+<th scope="col">Run</th>
+<th scope="col">GSM8K</th>
+<th scope="col">MMLU</th>
+<th scope="col">MMLU-Pro</th>
+<th scope="col">MATH-500</th>
+<th scope="col">BBH</th>
+<th scope="col">HellaSwag</th>
+<th scope="col">CommonsenseQA</th>
+<th scope="col">HumanEval</th>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>33.28</td>
+<td>51.74</td>
+<td>22.02</td>
+<td>18.80</td>
+<td>32.97</td>
+<td>75.88</td>
+<td>51.76</td>
+<td>20.12</td>
+</tr>
+<tr>
+<td>LLAL</td>
+<td>36.85</td>
+<td>55.57</td>
+<td>24.28</td>
+<td>19.40</td>
+<td>35.06</td>
+<td>77.17</td>
+<td>61.75</td>
+<td>23.17</td>
+</tr>
+<tr>
+<td>L1_SWA16_first4k (ExpC)</td>
+<td>36.24</td>
+<td>53.01</td>
+<td>22.66</td>
+<td>20.60</td>
+<td>35.03</td>
+<td>76.70</td>
+<td>54.55</td>
+<td>18.90</td>
+</tr>
+</table></div>
+<p>The downstream evaluation results also show the superiority of ExpC, compared to the baseline, although it lags behind LLAL. We suspect it is because LLAL provides more freedom for early layers to develop a local context function. In <a href="#42c7f3912950804885a5fbff966c02b1">Figure 5</a>, we see some heads are not “local heads”. Or it is because of sub-optimal hyperparameters.</p>
+<p>To confirm that it is a narrower sliding window that helps the attention module learn faster from initial noisy representations, we do 3 ablations on the sliding window size. All three runs only use SWA for L1. The window sizes are: 512 (L1_SWA512), 128 (L1_SWA128), 16 (L1_SWA16).</p>
+<figure class="image" id="42c7f391295080eca675c3756616f946"><a href="norm_boxplot_step10000_swa_5runs.png"><img alt="Figure 10: Expert weight norm distribution of 5 runs @10,000 steps. With a sliding window size of 16/128, the distribution is close to that of LLAL, and no expert starves. But when the sliding window is larger (512), the distribution is much closer to Baseline, and experts collapse just like Baseline." decoding="async" height="1371" loading="lazy" src="norm_boxplot_step10000_swa_5runs.png" width="5748"/></a><figcaption>Figure 10: Expert weight norm distribution of 5 runs @10,000 steps. With a sliding window size of 16/128, the distribution is close to that of LLAL, and no expert starves. But when the sliding window is larger (512), the distribution is much closer to Baseline, and experts collapse just like Baseline.</figcaption></figure>
+<figure class="image" id="42c7f391295080bd85c3e9e32d78f841"><a href="maxvio_l1_l6_0_10k_swa_3runs.png"><img alt="Figure 11: Maxvio of L1 and L6 for runs with different sliding window sizes on L1: 16 / 128 / 512. When SWA=16/128, the early layer is much more balanced than when SWA=512, just like LLAL." decoding="async" height="1297" loading="lazy" src="maxvio_l1_l6_0_10k_swa_3runs.png" width="4667"/></a><figcaption>Figure 11: Maxvio of L1 and L6 for runs with different sliding window sizes on L1: 16 / 128 / 512. When SWA=16/128, the early layer is much more balanced than when SWA=512, just like LLAL.</figcaption></figure>
+<p>The results are as expected. With a narrow enough window on L1,<strong> the experts are healthy and balanced</strong>. But when the window becomes wider, such as window size=512, the attention module’s learning still lags, and cannot save the experts from signal starvation.</p>
+<p>The above observation may also explain why some recent models, such as <strong>Marin (</strong><a href="https://openathena.ai/blog/marin-535b-architecture/#open-questions-and-further-considerations:~:text=DSpark20.-,Dead%20routed%20experts,-in%20initial%20layers">Architecture Decisions for Marin 535B-A23B</a>) and <a href="https://arxiv.org/pdf/2610.31945"><strong>Bienenelfe B.6</strong></a><strong>,</strong> show less severe early-layer death (Marin’s L0 and L1 are weak). It may also explain part of the efficiency gain of some hybrid linear attention methods, since short-conv is almost a standard component in linear layers.</p>
+<p>We did a quick run with regular short-conv solely applied to L1 and observed behavior changes, although the early layers were not saved. With limited computational resources, we didn’t have the chance to do more experiments.</p>
+<h2 id="summary"><span class="section-number">3.</span> Summary</h2>
+<p>This is the final post in our series on signal starvation in lower MoE layers, the problem we first described as silent expert death. The first post showed that LLAL rescues these experts. The second showed what they learn: rare-knowledge prediction. This post explains why the rescue works. We are now fairly confident about where the starvation comes from: the interaction between early-stage attention learning and the MoE layers. Lower MoE layers develop healthily only if attention learns to focus on local context in time.</p>
+<p>LLAL rescues the model by helping this local-context function form. Other changes that help local functions form, such as a narrow sliding window, can do the same.</p>
+<p>If you just want practical advice, here is what we’d recommend today:</p>
+<aside class="callout"><div><ul>
+<li>Apply LLAL. It is effective and gave the best downstream metrics in our experiments.</li>
+<li>Or, if you are an aux-loss hater, use a narrow SWA layer at L1. If a window size of 16 sounds too extreme, 128 works too in our short runs, and you will get beautiful early-layer dynamics. <br/>[<strong>We are not claiming that SWA=16/128 is the golden setting for all models</strong>. We have not done serious training with it, although much existing work on hybrid attention has shown that it is at least not harmful. The effect of stacking multiple SWA layers is also unclear.]</li>
+<li>If you’d rather not modify the model at all, mixing in more short documents (e.g., under 128 tokens) at the beginning of training, with cross-document masks, is technically similar to a narrow SWA.</li>
+</ul></div></aside>
+<p>Two broader takeaways:</p>
+<ul>
+<li><strong>An MoE problem is rarely just an MoE problem.</strong></li>
+<li><strong>Load balance is worth pursuing, but it does not tell the whole story. Given a clear, strong signal, MoE layers balance themselves.</strong></li>
+</ul>
+<p>Beyond the interaction between attention and MoE, we also found that some results are related to the residual stream. Without a clear framework for analyzing how attention, MoE, and the residual stream interact, everything is still quite empirical. We will elaborate on this in our paper.</p>
+<hr/>
+<h2 id="citation">Citation</h2>
+<pre class="code code-wrap"><code>@misc{jin2026llalswa,
+  title = {Starved by Attention: Why LLAL Works, and the Magic of a 16/128-Token SWA},
+  url = {https://alltoall.notion.site/starved-by-attention-why-llal-works-and-the-magic-of-swa},
+  author = {Jin, Hongye and Li, Linwei and Han, Xiaotian and Liu, Xin and Wen, Haoyang and Li, Zoey(Sha) and Chang, Chia-Yuan and Zhao, Tuo and Yin, Qingyu and Huang, Binxuan},
+  journal = {Notion Site},
+  year = {2026},
+  month = {December},
+}</code></pre>
+<p>You may also cite the original <a href="../llal/">blog.</a></p>
+<pre class="code code-wrap"><code>@misc{jin2026llalmoe,
+  title = {Mitigate Silent Expert Death In Ultra-Sparse MoE},
+  url = {https://alltoall.notion.site/save-lower-layer-moe-experts-llal},
+  author = {Jin, Hongye and Li, Linwei and Han, Xiaotian and Liu, Xin and Wen, Haoyang and Li, Zoey(Sha) and Chang, Chia-Yuan and Zhao, Tuo and Yin, Qingyu and Huang, Binxuan},
+  journal = {Notion Site},
+  year = {2026},
+  month = {July},
+}</code></pre>
+<p>For questions or feedback, please contact us at <a href="mailto:mooler0410@gmail.com">mooler0410@gmail.com</a>.</p></div>
+</article><footer class="article-footer"><a href="../../">← Hongye Jin</a><a href="#article-top">Back to top ↑</a></footer></div>
+</body></html>

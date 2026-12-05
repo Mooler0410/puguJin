@@ -34,7 +34,7 @@ At Amazon, I have worked on pretraining 100B–800B MoE models, studying expert 
     <li>
       <p class="work-topic">Ultra-sparse MoE training</p>
       <h3>Mitigate Silent Expert Death in Ultra-Sparse MoE</h3>
-      <p class="work-meta"><a href="{{ '/blog/llal/' | relative_url }}" target="_self">Blog-1</a> · <a href="https://mooler0410.github.io/puguJin/blog/llal-change/" target="_self">Blog-2</a></p>
+      <p class="work-meta"><a href="{{ '/blog/llal/' | relative_url }}" target="_self">Blog-1</a> · <a href="https://mooler0410.github.io/puguJin/blog/llal-change/" target="_self">Blog-2</a> · <a href="{{ '/blog/llal-swa/' | relative_url }}" target="_self">Blog-3</a></p>
       <p class="work-description">Understanding expert collapse in lower MoE layers and mitigating it with early auxiliary LM supervision (LLAL).</p>
     </li>
     <li>
@@ -66,4 +66,4 @@ At Amazon, I have worked on pretraining 100B–800B MoE models, studying expert 
 
 <p class="collaboration-note">Feel free to <a href="mailto:{{ site.author.email }}" target="_self">reach out</a> for collaborations, discussions, or opportunities.</p>
 
-<p class="homepage-updated">Last updated on September 29, 2026.</p>
+<p class="homepage-updated">Last updated on December 4, 2026.</p>
