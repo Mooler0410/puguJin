@@ -4,14 +4,15 @@ Prism.languages.python={comment:{pattern:/(^|[^\\])#.*/,lookbehind:!0,greedy:!0}
   function addOriginalNotionLink(){
     if(document.querySelector('.original-notion-link')) return;
     var title=document.querySelector('.page-title');
-    if(!title) return;
+    var source=document.querySelector('.notion-source-note a[href]');
+    if(!title || !source) return;
     var p=document.createElement('p');
     p.className='original-notion-link';
     p.style.margin='-0.35rem 0 1.25rem';
     p.style.fontSize='0.9rem';
     p.style.opacity='0.6';
     var a=document.createElement('a');
-    a.href='https://alltoall.notion.site/save-lower-layer-moe-experts-llal';
+    a.href=source.href;
     a.textContent='Original Notion page ↗';
     a.style.textDecoration='none';
     p.appendChild(a);
