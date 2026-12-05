@@ -1,5 +1,5 @@
 ---
-permalink: /blog
+permalink: /blog/
 title: ""
 excerpt: ""
 author_profile: true
