@@ -10,7 +10,7 @@ redirect_from:
 
 <span class='anchor' id='about-me'></span>
 
-<span id="apodex-intro">I am an AI Research Scientist at <a href="https://www.apodex.com/">Apodex</a>.</span> I study how large language models learn and how they can learn better.
+I am an AI Research Scientist at <a href="https://www.apodex.com/">Apodex</a>. I study how large language models learn and how they can learn better.
 
 Previously, I was an Applied Scientist at Amazon Rufus, where I worked on pretraining 100B–800B MoE models and studied expert learning dynamics and training stability. I also worked on post-training, focusing on SFT and RL infrastructure, data curation, and how training dynamics change beyond pretraining.
 
@@ -20,7 +20,7 @@ Previously, I was an Applied Scientist at Amazon Rufus, where I worked on pretra
   <li><div><strong>B.E. in Computer Science</strong> · Peking University</div><span class="experience-date">2015–2020</span></li>
   <li><div><strong>Ph.D. in Computer Science</strong> · Texas A&amp;M University</div><span class="experience-date">2020–2025</span></li>
   <li><div><strong>Applied Scientist</strong> · Amazon Rufus</div><span class="experience-date">2025–2026</span></li>
-  <li><div><strong>AI Research Scientist</strong> · Apodex</div><span class="experience-date" id="apodex-dates">2026–present</span></li>
+  <li><div><strong>AI Research Scientist</strong> · Apodex</div><span class="experience-date">2026–present</span></li>
 </ul>
 
 # News
