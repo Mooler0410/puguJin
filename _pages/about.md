@@ -10,16 +10,17 @@ redirect_from:
 
 <span class='anchor' id='about-me'></span>
 
-I am an Applied Scientist at Amazon Rufus. I study how large language models learn and how they can learn better.
+<span id="apodex-intro">I am an AI Research Scientist at <a href="https://www.apodex.com/">Apodex</a>.</span> I study how large language models learn and how they can learn better.
 
-At Amazon, I have worked on pretraining 100B–800B MoE models, studying expert learning dynamics and training stability. More recently, I have been extending this work to post-training and reinforcement learning, with a focus on SFT/RL infrastructure, data curation, and how training dynamics change beyond pretraining.
+Previously, I was an Applied Scientist at Amazon Rufus, where I worked on pretraining 100B–800B MoE models and studied expert learning dynamics and training stability. I also worked on post-training, focusing on SFT and RL infrastructure, data curation, and how training dynamics change beyond pretraining.
 
 # Experience
 
 <ul class="experience-list">
   <li><div><strong>B.E. in Computer Science</strong> · Peking University</div><span class="experience-date">2015–2020</span></li>
   <li><div><strong>Ph.D. in Computer Science</strong> · Texas A&amp;M University</div><span class="experience-date">2020–2025</span></li>
-  <li><div><strong>Applied Scientist</strong> · Amazon Rufus</div><span class="experience-date">2025–present</span></li>
+  <li><div><strong>Applied Scientist</strong> · Amazon Rufus</div><span class="experience-date">2025–2026</span></li>
+  <li><div><strong>AI Research Scientist</strong> · Apodex</div><span class="experience-date" id="apodex-dates">2026–present</span></li>
 </ul>
 
 # News
@@ -66,4 +67,4 @@ At Amazon, I have worked on pretraining 100B–800B MoE models, studying expert 
 
 <p class="collaboration-note">Feel free to <a href="mailto:{{ site.author.email }}" target="_self">reach out</a> for collaborations, discussions, or opportunities.</p>
 
-<p class="homepage-updated">Last updated on December 4, 2026.</p>
+<p class="homepage-updated">Last updated on December 5, 2026.</p>

@@ -1,3 +1,21 @@
+{% assign build_epoch = site.time | date: "%s" | plus: 0 %}
+{% if build_epoch < 1796630400 %}
+<script>
+  // Show the upcoming role until midnight on Dec 7 in California.
+  if (Date.now() < Date.parse('2026-12-07T00:00:00-08:00')) {
+    const bio = document.querySelector('.author__bio');
+    if (bio && bio.textContent.trim() === 'AI Research Scientist at Apodex') {
+      bio.textContent = 'Incoming AI Research Scientist at Apodex';
+    }
+    const intro = document.getElementById('apodex-intro');
+    if (intro) {
+      intro.replaceChildren('I’m joining ', intro.querySelector('a'), ' as an AI Research Scientist on December 7.');
+    }
+    const dates = document.getElementById('apodex-dates');
+    if (dates) dates.textContent = 'Starts Dec 7, 2026';
+  }
+</script>
+{% endif %}
 <script src="assets/js/main.min.js"></script>
 
 {% include analytics.html %}
